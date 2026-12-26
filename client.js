@@ -39,8 +39,8 @@ window.__ModuleLoader__.load({
       peak: { hit: 0.04, miss: 2, out: 8 },
     }
     const PRO_PRICES = {
-      off: { hit: 0.15, miss: 3, out: 13.5 },
-      peak: { hit: 0.3, miss: 6, out: 27 },
+      off: { hit: 0.15, miss: 4.5, out: 13.5 },
+      peak: { hit: 0.3, miss: 9, out: 27 },
     }
     // 2026 State Council holiday schedule. Holiday dates are off-peak all day;
     // make-up weekend workdays use the normal weekday peak hours.
@@ -56,8 +56,8 @@ window.__ModuleLoader__.load({
     const CN_MAKEUP_WORKDAYS_2026 = new Set([
       '2026-01-04', '2026-02-14', '2026-02-28', '2026-05-09', '2026-09-20', '2026-10-10',
     ])
-    /** Official pricing date shown in the price table. Update with the tables above. */
-    const PRICING_DATE = '2026-11-21'
+    /** Official DeepSeek price check date shown in the price table. */
+    const PRICING_DATE = '2026-12-26'
 
 
 
@@ -121,7 +121,7 @@ window.__ModuleLoader__.load({
         third: '第三方 API',
         noData: '暂无用量数据',
         noDataHint: '开始对话后，这里会自动汇总所有会话。',
-        footnote: '费用为估算：DeepSeek 按官方峰谷价，第三方按参考价格表；实际以平台账单为准。',
+        footnote: '费用为估算：DeepSeek 按每次请求的 Token 与峰谷价，第三方按参考价格表；会话日志未记录用量的独立调用不计入，实际以平台账单为准。',
         allSessions: '所有会话',
         workspaces: '工作区',
         workspaceHint: '按工作区实时汇总 · 当前范围',
@@ -248,7 +248,7 @@ window.__ModuleLoader__.load({
         maxTokens: '达到上限',
         unknown: '未知',
       },
-      peak: { on: '高峰', off: '空闲', local: '本地', flat: '统一价', error: '出错' },
+      peak: { on: '高峰', off: '空闲', mixed: '混合', local: '本地', flat: '统一价', error: '出错' },
       metric: {
         hit: '命中缓存',
         miss: '未命中缓存',
@@ -302,6 +302,13 @@ window.__ModuleLoader__.load({
         usageOverview: '用量总览',
         usageOverviewHint: '显示独立的“用量总览”页签，汇总今日、本月和全部用量趋势。',
         note: '三个开关相互独立；关闭余额卡片会恢复原生统计行，关闭使用量轨迹不影响余额卡片和用量总览。',
+        recount: '重新统计',
+        recountHint: '从本地日志重新读取所有会话（含子代理和已持久化会话）的 Token、压缩摘要和峰谷时段，替换旧统计并按当前价格重算；已删除会话保留已有归档。',
+        recounting: '重新统计中…',
+        recountFailed: '重新统计失败',
+        recountDone: '已重新统计',
+        recountSessions: '个会话',
+        recountTurns: '轮',
         on: '已开启',
         off: '已关闭',
       },
@@ -371,7 +378,7 @@ window.__ModuleLoader__.load({
         third: 'Third-party API',
         noData: 'No usage data yet',
         noDataHint: 'Start a conversation and all Sessions will be summarized here.',
-        footnote: 'Costs are estimates: DeepSeek uses official peak/off-peak prices, third parties use the reference catalog. The platform bill is authoritative.',
+        footnote: 'Costs are estimates: DeepSeek uses each request’s tokens and peak/off-peak price, third parties use the reference catalog; independent calls whose usage is not written to the Session log are not included. The platform bill is authoritative.',
         allSessions: 'All Sessions',
         workspaces: 'Workspaces',
         workspaceHint: 'Live totals by workspace · current range',
@@ -498,7 +505,7 @@ window.__ModuleLoader__.load({
         maxTokens: 'Max tokens',
         unknown: 'Unknown',
       },
-      peak: { on: 'Peak', off: 'Off-peak', local: 'Local', flat: 'Flat price', error: 'Error' },
+      peak: { on: 'Peak', off: 'Off-peak', mixed: 'Mixed', local: 'Local', flat: 'Flat price', error: 'Error' },
       metric: {
         hit: 'Cache hit',
         miss: 'Cache miss',
@@ -552,6 +559,13 @@ window.__ModuleLoader__.load({
         usageOverview: 'Usage overview',
         usageOverviewHint: 'Show a separate Usage overview tab with today, this month, and all-time trends.',
         note: 'The three switches are independent; turning off Balance card restores the native statistics row, and Usage trajectory does not affect the card or the overview.',
+        recount: 'Recount usage',
+        recountHint: 'Re-read tokens, compaction summaries, and peak/off-peak windows from all local Sessions (including subagents and persisted Sessions), replace their stored turns, and recompute spend at current prices. Deleted Sessions keep their archived history.',
+        recounting: 'Recounting…',
+        recountFailed: 'Recount failed',
+        recountDone: 'Recounted',
+        recountSessions: 'sessions',
+        recountTurns: 'turns',
         on: 'On',
         off: 'Off',
       },
@@ -1008,6 +1022,7 @@ window.__ModuleLoader__.load({
 }
 .dsub-peak[data-peak="true"] { color: #dc2626; background: rgba(220,38,38,.13); border: 1px solid rgba(220,38,38,.24); }
 .dsub-peak[data-peak="false"] { color: #2563eb; background: rgba(37,99,235,.11); border: 1px solid rgba(37,99,235,.2); }
+.dsub-peak[data-peak="mixed"] { color: #64748b; background: rgba(100,116,139,.12); border: 1px solid rgba(100,116,139,.24); }
 .dsub-peak[data-local="true"] { color: #a78bfa; background: rgba(139,92,246,.12); border: 1px solid rgba(167,139,250,.26); }
 .dsub-peak[data-flat="true"] { color: #fbbf24; background: rgba(245,158,11,.13); border: 1px solid rgba(245,158,11,.28); }
 .dsub-peak[data-error="true"] { color: #dc2626; background: rgba(220,38,38,.13); border: 1px solid rgba(220,38,38,.24); }
@@ -1088,6 +1103,20 @@ window.__ModuleLoader__.load({
 }
 .dsub-switch[data-checked="true"] .dsub-switch-thumb { left: 18px; }
 .dsub-config-note { color: var(--dsw-alias-label-secondary); font-size: 10px; line-height: 15px; }
+.dsub-recount-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 4px; border-top: 1px solid var(--dsw-alias-border-l1); }
+.dsub-recount-button {
+  flex: none; padding: 6px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px; line-height: 17px; font-weight: 600;
+  cursor: pointer;
+}
+.dsub-recount-button:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }
+.dsub-recount-button:disabled { opacity: .6; cursor: default; }
+.dsub-recount-button:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+.dsub-recount-detail { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
 .dsub-view.dsub-overview-page {
   position: absolute;
   inset: 0;
@@ -1608,11 +1637,12 @@ window.__ModuleLoader__.load({
     /** Friendly model names with the product version for the ledger. */
     const MODEL_NAMES = {
       'deepseek-flash': 'DeepSeek V4.1 Flash',
-      'deepseek-pro': 'DeepSeek V4.1 Pro',
+      'deepseek-pro': 'DeepSeek V4 Pro',
       'deepseek-chat': 'DeepSeek V4.1 Chat',
       'deepseek-reasoner': 'DeepSeek V4.1 Reasoner',
       'deepseek-v4.1-flash': 'DeepSeek V4.1 Flash',
-      'deepseek-v4.1-pro': 'DeepSeek V4.1 Pro',
+      'deepseek-v4.1-pro': 'DeepSeek V4 Pro',
+      'deepseek-v4-pro': 'DeepSeek V4 Pro',
     }
     const PROVIDER_NAMES = {
       openai: 'OpenAI',
@@ -1626,6 +1656,7 @@ window.__ModuleLoader__.load({
       xai: 'xAI',
       groq: 'Groq',
       deepseek: 'DeepSeek',
+      'deepseek-official': 'DeepSeek',
       'deepseek-account': 'DeepSeek',
     }
 
@@ -2218,11 +2249,37 @@ window.__ModuleLoader__.load({
       return turn !== null && turn !== undefined && isThirdPartyRoute(turn.provider, turn.model)
     }
 
-    /** @param {string} model @param {number} at @param {string} provider @returns {{hit:number,miss:number,out:number}|null} */
-    function priceFor(model, at, provider) {
+    /** @param {string} model @param {'peak'|'off'} period @param {string} provider @returns {{hit:number,miss:number,out:number}|null} */
+    function priceForPeriod(model, period, provider) {
       if (!isOfficialRoute(provider, model)) return null
       const table = /pro/i.test(String(model || '')) ? PRO_PRICES : FLASH_PRICES
-      return isPeak(at) ? table.peak : table.off
+      return period === 'peak' ? table.peak : table.off
+    }
+
+    /** @param {string} model @param {number} at @param {string} provider @returns {{hit:number,miss:number,out:number}|null} */
+    function priceFor(model, at, provider) {
+      return priceForPeriod(model, isPeak(at) ? 'peak' : 'off', provider)
+    }
+
+    /** @param {any} value @returns {{input:number, cacheRead:number, cacheWrite:number, output:number}|null} */
+    function splitBuckets(value) {
+      if (value === null || typeof value !== 'object') return null
+      const buckets = {
+        input: num(value.input),
+        cacheRead: num(value.cacheRead),
+        cacheWrite: num(value.cacheWrite),
+        output: num(value.output),
+      }
+      return buckets.input + buckets.cacheRead + buckets.cacheWrite + buckets.output > 0
+        ? buckets
+        : null
+    }
+
+    /** @param {{input:number, cacheRead:number, cacheWrite:number, output:number}} buckets @param {{hit:number, miss:number, out:number}} price */
+    function bucketsCost(buckets, price) {
+      return ((buckets.input + buckets.cacheWrite) * price.miss
+        + buckets.cacheRead * price.hit
+        + buckets.output * price.out) / 1e6
     }
 
     /** @param {any} turn */
@@ -2235,6 +2292,16 @@ window.__ModuleLoader__.load({
       return promptTokens(turn) + num(turn.output)
     }
 
+    /** @param {any} turn @returns {'peak'|'off'|'mixed'} */
+    function turnPeriod(turn) {
+      const peak = splitBuckets(turn.peak)
+      const off = splitBuckets(turn.off)
+      if (peak !== null && off !== null) return 'mixed'
+      if (peak !== null) return 'peak'
+      if (off !== null) return 'off'
+      return isPeak(turn.startedAt) ? 'peak' : 'off'
+    }
+
     /** @param {any} turn @returns {number|null} */
     function turnCost(turn) {
       const total = totalTokens(turn)
@@ -2242,6 +2309,35 @@ window.__ModuleLoader__.load({
       if (isThirdPartyRoute(turn.provider, turn.model)) {
         const reported = Number(turn.cost)
         return Number.isFinite(reported) && reported >= 0 ? reported : null
+      }
+      const peak = splitBuckets(turn.peak)
+      const off = splitBuckets(turn.off)
+      if (peak !== null || off !== null) {
+        const peakPrice = priceForPeriod(turn.model, 'peak', turn.provider)
+        const offPrice = priceForPeriod(turn.model, 'off', turn.provider)
+        if (peakPrice !== null && offPrice !== null) {
+          let cost = 0
+          if (peak !== null) cost += bucketsCost(peak, peakPrice)
+          if (off !== null) cost += bucketsCost(off, offPrice)
+          // Partial/legacy records can carry tokens outside the split buckets.
+          const covered = {
+            input: (peak?.input ?? 0) + (off?.input ?? 0),
+            cacheRead: (peak?.cacheRead ?? 0) + (off?.cacheRead ?? 0),
+            cacheWrite: (peak?.cacheWrite ?? 0) + (off?.cacheWrite ?? 0),
+            output: (peak?.output ?? 0) + (off?.output ?? 0),
+          }
+          const remainder = {
+            input: Math.max(0, num(turn.input) - covered.input),
+            cacheRead: Math.max(0, num(turn.cacheRead) - covered.cacheRead),
+            cacheWrite: Math.max(0, num(turn.cacheWrite) - covered.cacheWrite),
+            output: Math.max(0, num(turn.output) - covered.output),
+          }
+          if (remainder.input + remainder.cacheRead + remainder.cacheWrite + remainder.output > 0) {
+            const fallback = priceFor(turn.model, turn.startedAt, turn.provider)
+            if (fallback !== null) cost += bucketsCost(remainder, fallback)
+          }
+          return cost
+        }
       }
       const price = priceFor(turn.model, turn.startedAt, turn.provider)
       if (price === null) return null
@@ -2630,11 +2726,14 @@ window.__ModuleLoader__.load({
 
         const turnScore = turn => {
           const ended = Number(turn.endedAt)
+          const split = (turn.peak !== null && typeof turn.peak === 'object')
+            || (turn.off !== null && typeof turn.off === 'object')
           return [
             Number.isFinite(ended) ? 1 : 0,
             Number.isFinite(ended) ? ended : 0,
             totalTokens(turn),
             turn.status === 'completed' ? 1 : 0,
+            split ? 1 : 0,
           ]
         }
 
@@ -2678,6 +2777,7 @@ window.__ModuleLoader__.load({
         let archiveLoaded = false
         let archiveSaveTimer = 0
         let hostArchiveTimer = 0
+        let hostArchivePollTimer = 0
         let hostArchiveLoading = false
         const hostArchivePending = new Map()
 
@@ -2718,10 +2818,10 @@ window.__ModuleLoader__.load({
         }
 
         const pushHostArchive = () => {
-          if (hostArchivePending.size === 0) return
+          if (hostArchivePending.size === 0) return Promise.resolve()
           const sessions = Object.fromEntries(hostArchivePending)
           hostArchivePending.clear()
-          void fetch(ARCHIVE_ROUTE, {
+          return fetch(ARCHIVE_ROUTE, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ sessions }),
@@ -2800,7 +2900,7 @@ window.__ModuleLoader__.load({
           }
         }
 
-        const collectSession = async (sessionId, generation) => {
+        const collectSession = async (sessionId, generation, authoritative = false) => {
           for (let attempt = 0; attempt < 2; attempt += 1) {
             try {
               await ctx.sessions.refreshProjections(sessionId)
@@ -2814,7 +2914,9 @@ window.__ModuleLoader__.load({
             if (generation !== collectGeneration) return false
             const turns = projectionTurns(sessionId)
             if (turns !== undefined) {
-              const merged = normalizeTurns([...(collected.get(sessionId) ?? []), ...turns])
+              const merged = authoritative && turns.length > 0
+                ? normalizeTurns(turns)
+                : normalizeTurns([...(collected.get(sessionId) ?? []), ...turns])
               collected.set(sessionId, merged)
               persistArchive(sessionId, merged)
               notifyCollection()
@@ -2825,25 +2927,107 @@ window.__ModuleLoader__.load({
           return false
         }
 
-        const collectAllSessions = async () => {
+        const collectAllSessions = async (authoritative = false) => {
           const generation = ++collectGeneration
           let ids = []
           try {
             ids = [...ctx.sessions.list.getSnapshot().ids]
           } catch (_error) {
-            return
+            return { sessions: 0, turns: 0, tokens: 0 }
           }
           knownSessions.clear()
           for (const id of ids) knownSessions.add(id)
           const queue = ids.slice()
+          let sessions = 0
+          let turns = 0
+          let tokens = 0
           const workers = Array.from({ length: COLLECT_CONCURRENCY }, async () => {
             while (queue.length > 0 && generation === collectGeneration) {
               const id = queue.shift()
               if (id === undefined) break
-              await collectSession(id, generation)
+              const ok = await collectSession(id, generation, authoritative)
+              if (ok) {
+                sessions += 1
+                const fresh = collected.get(id) ?? []
+                turns += fresh.length
+                for (const turn of fresh) tokens += totalTokens(turn)
+              }
             }
           })
           await Promise.all(workers)
+          return { sessions, turns, tokens }
+        }
+
+        const clearQuoteCache = () => {
+          quoteStore = null
+          try { window.localStorage.removeItem(QUOTE_KEY) } catch (_error) { /* best effort */ }
+        }
+
+        const flushArchiveWrites = async () => {
+          if (archiveSaveTimer !== 0) {
+            window.clearTimeout(archiveSaveTimer)
+            archiveSaveTimer = 0
+          }
+          saveArchive()
+          if (hostArchiveTimer !== 0) {
+            window.clearTimeout(hostArchiveTimer)
+            hostArchiveTimer = 0
+          }
+          await pushHostArchive()
+        }
+
+        let recountInFlight = null
+        /**
+         * Re-read every Session in the local corpus (including subagents and
+         * persisted Sessions) with compaction calls and per-period buckets,
+         * replace their stored turns, and recompute third-party quotes at the
+         * current prices. Deleted Sessions keep the history already archived.
+         */
+        const recountUsage = async () => {
+          if (recountInFlight !== null) return recountInFlight
+          recountInFlight = (async () => {
+            clearQuoteCache()
+            loadArchive()
+            try {
+              // The Host recount walks the complete Session corpus (including
+              // persisted subagent Sessions) rather than only the sidebar list.
+              const response = await fetch(`${ARCHIVE_ROUTE}?recount=1`, { cache: 'no-store' })
+              if (!response.ok) throw new Error(`recount HTTP ${response.status}`)
+              const payload = await response.json()
+              if (payload === null || payload.ok !== true
+                || payload.sessions === null || typeof payload.sessions !== 'object'
+                || payload.recount === null || typeof payload.recount !== 'object') {
+                throw new Error('invalid recount response')
+              }
+              hydrateArchive(payload.sessions)
+              hostArchivePending.clear()
+              if (hostArchiveTimer !== 0) {
+                window.clearTimeout(hostArchiveTimer)
+                hostArchiveTimer = 0
+              }
+              saveArchive()
+              notifyCollection()
+              const counts = payload.recount
+              return {
+                sessions: Number(counts?.sessions) || 0,
+                turns: Number(counts?.turns) || 0,
+                tokens: Number(counts?.tokens) || 0,
+              }
+            } catch (_error) {
+              // Older Host or an unavailable corpus service: fall back to the
+              // Session-list replay so the button still refreshes visible data.
+              const result = await collectAllSessions(true)
+              await flushArchiveWrites()
+              await loadHostArchive()
+              notifyCollection()
+              return result
+            }
+          })()
+          try {
+            return await recountInFlight
+          } finally {
+            recountInFlight = null
+          }
         }
 
         const startCollection = () => {
@@ -2853,11 +3037,14 @@ window.__ModuleLoader__.load({
           hydrateArchive(archive.sessions)
           notifyCollection()
           void loadHostArchive()
+          if (hostArchivePollTimer === 0) {
+            hostArchivePollTimer = window.setInterval(() => { void loadHostArchive() }, 30_000)
+          }
           void collectAllSessions()
           if (listSubscription === undefined) {
             try {
               listSubscription = ctx.sessions.list.subscribe(() => {
-                if (!featureConfig.balanceCard && !featureConfig.usageTrajectory) return
+                if (!featureConfig.balanceCard && !featureConfig.usageTrajectory && !featureConfig.usageOverview) return
                 try {
                   const ids = ctx.sessions.list.getSnapshot().ids
                   for (const id of ids) {
@@ -3079,15 +3266,13 @@ window.__ModuleLoader__.load({
           const previousCompleted = completed.at(-2)
           const sessionRunning = running === true
             || (latestTurn !== undefined && (latestTurn.endedAt === null || latestTurn.endedAt === undefined))
-          const currentTurn = sessionRunning ? null : latestTurn
+          const currentTurn = latestTurn
           const currentStatus = sessionRunning
             ? 'running'
             : currentTurn === undefined
               ? null
               : cardStatusOf(currentTurn)
-          const currentCost = currentTurn !== null && currentTurn !== undefined && currentStatus === 'completed'
-            ? cardCostInfo(currentTurn, sessionId)
-            : null
+          const currentCost = currentTurn === undefined ? null : cardCostInfo(currentTurn, sessionId)
           const previousTurn = sessionRunning ? latestCompleted : previousCompleted
           const previousCost = previousTurn === undefined ? null : cardCostInfo(previousTurn, sessionId)
           const billed = usage === undefined
@@ -3210,16 +3395,19 @@ window.__ModuleLoader__.load({
                       : null,
                     h('div', {
                       className: 'dsub-side-cost dsub-side-current',
-                      'data-current': display.currentStatus === 'completed' ? 'amount' : 'status',
+                      'data-current': display.currentAmount !== null ? 'amount' : 'status',
                     },
                       h('span', null, t('card.thisTurn')),
                       display.currentStatus !== null && display.currentStatus !== 'completed'
                         ? h('span', {
                           className: 'dsub-side-status',
                           'data-state': display.currentStatus,
+                          title: display.currentAmount !== null ? t(`card.${display.currentStatus}`) : undefined,
                         },
                           h('span', { className: 'dsub-side-status-dot', 'aria-hidden': 'true' }),
-                          t(`card.${display.currentStatus}`),
+                          display.currentAmount !== null
+                            ? h('b', null, `-${formatMoney(display.currentAmount, display.currentCurrency || 'CNY')}`)
+                            : t(`card.${display.currentStatus}`),
                         )
                         : h('b', null, display.currentAmount === null ? '--' : `-${formatMoney(display.currentAmount, display.currentCurrency || 'CNY')}`),
                     ),
@@ -3733,7 +3921,8 @@ window.__ModuleLoader__.load({
                   const local = isLocalTurn(turn)
                   const flat = isThirdPartyTurn(turn)
                   const failed = !running && turn.status === 'error'
-                  const peak = !failed && !local && !flat && isPeak(started)
+                  const period = !failed && !local && !flat ? turnPeriod(turn) : null
+                  const peak = period === 'peak'
                   const cost = cardCostInfo(turn, sessionId)
                   const status = running
                     ? 'running'
@@ -3768,8 +3957,8 @@ window.__ModuleLoader__.load({
                       h('div', { className: 'dsub-cell', title: `${formatInteger(total)} ${t('table.total')}` }, formatTokenCount(total, zhUser)),
                       h('div', { className: 'dsub-cell dsub-cost' }, cost === null ? '--' : formatMoney(cost.amount, cost.currency)),
                       h('div', { className: 'dsub-cell' },
-                        h('span', { className: 'dsub-peak', 'data-peak': peak ? 'true' : 'false', 'data-local': local ? 'true' : 'false', 'data-flat': flat ? 'true' : 'false', 'data-error': failed ? 'true' : 'false' },
-                          failed ? t('peak.error') : local ? t('peak.local') : flat ? t('peak.flat') : peak ? t('peak.on') : t('peak.off'))),
+                        h('span', { className: 'dsub-peak', 'data-peak': period === 'mixed' ? 'mixed' : peak ? 'true' : 'false', 'data-local': local ? 'true' : 'false', 'data-flat': flat ? 'true' : 'false', 'data-error': failed ? 'true' : 'false' },
+                          failed ? t('peak.error') : local ? t('peak.local') : flat ? t('peak.flat') : period === 'mixed' ? t('peak.mixed') : peak ? t('peak.on') : t('peak.off'))),
                       h('div', { className: 'dsub-cell' },
                         h('span', { className: 'dsub-status' },
                           h('span', { className: 'dsub-dot', 'aria-hidden': 'true' }),
@@ -3848,7 +4037,10 @@ window.__ModuleLoader__.load({
           }, [range])
 
           useEffect(() => {
-            if (config.usageOverview && collected.size === 0) void collectAllSessions()
+            if (!config.usageOverview) return undefined
+            void loadHostArchive()
+            if (collected.size === 0) void collectAllSessions()
+            return undefined
           }, [config.usageOverview])
           useEffect(() => {
             const timer = window.setInterval(() => { setClock(Date.now()) }, 60_000)
@@ -5294,6 +5486,10 @@ ${rows.map((row, rowIndex) => `    <Row ss:Height="${rowIndex === 0 ? 30 : 28}">
             }, 0)
           } else if (!shouldCollect) {
             collectGeneration += 1
+            if (hostArchivePollTimer !== 0) {
+              window.clearInterval(hostArchivePollTimer)
+              hostArchivePollTimer = 0
+            }
           }
           lastCollectEnabled = shouldCollect
         }
@@ -5313,6 +5509,8 @@ ${rows.map((row, rowIndex) => `    <Row ss:Height="${rowIndex === 0 ? 30 : 28}">
 
         const FeatureConfigPanel = () => {
           const config = useFeatureConfig()
+          const [recountState, setRecountState] = useState('idle')
+          const [recountResult, setRecountResult] = useState(null)
           const row = (field, label, hint) => h('div', { className: 'dsub-switch-row' },
             h('div', { className: 'dsub-switch-copy' },
               h('b', null, t(label)),
@@ -5328,6 +5526,23 @@ ${rows.map((row, rowIndex) => `    <Row ss:Height="${rowIndex === 0 ? 30 : 28}">
               onClick: () => { setFeature(field, !config[field]) },
             }, h('span', { className: 'dsub-switch-thumb', 'aria-hidden': 'true' })),
           )
+          const handleRecount = async () => {
+            if (recountState === 'running') return
+            setRecountState('running')
+            setRecountResult(null)
+            try {
+              const result = await recountUsage()
+              setRecountResult(result)
+              setRecountState('done')
+            } catch (_error) {
+              setRecountState('error')
+            }
+          }
+          const recountText = recountState === 'running'
+            ? t('config.recounting')
+            : recountState === 'error'
+              ? t('config.recountFailed')
+              : t('config.recount')
           return h(React.Fragment, null,
             h(Styles),
             h('div', { className: 'dsub-config' },
@@ -5338,6 +5553,24 @@ ${rows.map((row, rowIndex) => `    <Row ss:Height="${rowIndex === 0 ? 30 : 28}">
               row('balanceCard', 'config.balanceCard', 'config.balanceCardHint'),
               row('usageTrajectory', 'config.usageTrajectory', 'config.usageTrajectoryHint'),
               row('usageOverview', 'config.usageOverview', 'config.usageOverviewHint'),
+              h('div', { className: 'dsub-recount-row' },
+                h('div', { className: 'dsub-switch-copy' },
+                  h('b', null, t('config.recount')),
+                  h('span', null, t('config.recountHint')),
+                  recountResult !== null
+                    ? h('span', { className: 'dsub-recount-detail' },
+                      `${t('config.recountDone')} · ${recountResult.sessions} ${t('config.recountSessions')} / ${recountResult.turns} ${t('config.recountTurns')} / ${formatInteger(recountResult.tokens)} Token`)
+                    : null,
+                ),
+                h('button', {
+                  type: 'button',
+                  className: 'dsub-recount-button',
+                  disabled: recountState === 'running',
+                  'aria-label': t('config.recount'),
+                  'data-state': recountState,
+                  onClick: () => { void handleRecount() },
+                }, recountText),
+              ),
               h('p', { className: 'dsub-config-note' }, t('config.note')),
             ))
         }
@@ -5387,6 +5620,7 @@ ${rows.map((row, rowIndex) => `    <Row ss:Height="${rowIndex === 0 ? 30 : 28}">
           return () => {
             for (const off of unsubscribers) off()
             collectGeneration += 1
+            if (hostArchivePollTimer !== 0) { window.clearInterval(hostArchivePollTimer); hostArchivePollTimer = 0 }
             if (listSubscription !== undefined) { listSubscription(); listSubscription = undefined }
             if (archiveSaveTimer !== 0) { window.clearTimeout(archiveSaveTimer); archiveSaveTimer = 0; saveArchive() }
             if (cardCloseTimer !== null) { window.clearTimeout(cardCloseTimer); cardCloseTimer = null }

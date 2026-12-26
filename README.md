@@ -17,7 +17,7 @@
 从 GitHub 安装当前版本：
 
 ```powershell
-dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.8
+dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.9
 ```
 
 安装后重启 DSH，打开 **插件 → 已安装 → 使用量统计**。
@@ -26,12 +26,15 @@ dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.8
 
 > npm 包名为 `dsh-usage-balance-card`，以 npm 上可安装的最新版本为准。
 
-## 最新版本 1.15.8 / What's new
+## 最新版本 1.15.9 / What's new
 
+- **计费修正**：修正 DeepSeek Pro 缓存未命中输入价（空闲 4.5 / 高峰 9 CNY / 百万 Token）；压缩摘要（compaction）的模型用量计入所属轮次；峰谷价按每次模型调用所在时段计算，跨时段轮次显示为“混合”。
+- **重新统计**：插件详情页新增“重新统计”按钮，从本地会话日志重新读取 Token、压缩摘要和峰谷时段并重算费用。
+- **余额卡片**：进行中、被中断或出错的轮次也显示已消耗金额和状态点，不再只显示状态。
+- **归档实时刷新**：Host 读取归档时合并实时会话投影，浏览器定时刷新；长时间运行的会话和用量总览不再停在页面加载时的数据。
 - **Host 持久归档**：历史不再只依赖浏览器缓存；删除会话后，已经收集过的用量仍保留在本地 Host 归档中。
 - **用量总览**：按时间范围、工作区、模型筛选；总览、工作区、模型和逐轮账本在同一页查看。
 - **本地 / 第三方 / 官方分账**：本地模型不计费；第三方 API 单独统计；DeepSeek 官方按 CNY 计费。
-- **逐轮价格锁定**：价格表更新后，历史轮次仍按当时的报价计算。
 - **模型详情**：每个模型显示厂家图标、实际模型名、Token 构成和费用。
 - **导出**：CSV 表头跟随界面语言；Excel 导出带列宽、冻结表头、行高和易读单位。
 - **价格表**：DeepSeek 官方 CNY / 百万 Token 价格，加上第三方模型参考价。
@@ -45,7 +48,7 @@ dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.8
 
 - 位于对话输入框左侧，高度与输入框一致，跟随输入框变化。
 - 显示 DeepSeek 账户余额、上一轮消费、本轮消费和当前时段价格。
-- 本轮进行中显示状态，结束后显示金额；被中断的轮次显示中断状态。
+- 本轮进行中或被中断时显示状态点和已消耗金额；结束后显示最终金额。
 - 当前时段显示高峰 / 空闲价格，金额后带每百万 Token 单位。
 - 余额在卡片开启、切换会话、每轮结束以及定时兜底刷新。
 
@@ -95,6 +98,7 @@ dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.8
 - 浏览器本地归档作为兜底，并在首次加载时迁移到 Host。
 - 已经收集过的会话，即使之后被删除，也会保留在归档中。
 - 归档最多保留约 100,000 轮。
+- 插件详情页的 **重新统计** 会从本地日志重新读取所有会话（含子代理和已持久化会话）的 Token、压缩摘要和峰谷时段，替换这些会话的旧统计，并按当前价格重算费用；已删除会话保留已有归档。
 
 ### 功能开关
 
@@ -104,14 +108,14 @@ dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.8
 - **使用量轨迹**
 - **用量总览**
 
-开关状态会同步到 Host Config。启用任一功能后会汇总所有会话；之后新会话自动加入。
+开关状态会同步到 Host Config。启用任一功能后会汇总所有会话；之后新会话自动加入。页面底部还有 **重新统计** 按钮。
 
 ### 兼容性
 
 - 需要 DSH Host `0.2.2-rc.3` 或更高版本。
 - 余额需要登录 DeepSeek 账户；未登录或接口不可用时显示 `--`。
 - 窗口过窄时余额卡片自动隐藏，避免压缩输入框。
-- 费用为估算值，实际以平台账单为准。
+- 费用按整数 Token 计算，界面里的“万 / 亿”只是显示缩写；每笔模型请求按请求开始时间所在峰谷时段计价，压缩摘要已计入。DSH 未把 Token 用量写入会话日志的独立调用（例如服务端搜索）无法计入，最终以平台账单为准。
 
 ### 隐私
 
@@ -125,21 +129,24 @@ dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.8
 
 ### Features
 
-- **Balance card** beside the composer: DeepSeek balance, previous-turn spend, current-turn spend, and the active peak/off-peak price.
-- **Usage trajectory** tab: per-turn model, time, duration, tokens, cache, cost, window, status, and cache hit rate.
+- **Balance card** beside the composer: DeepSeek balance, previous-turn spend, current-turn spend (live or interrupted turns show their consumed amount with a status dot), and the active peak/off-peak price.
+- **Usage trajectory** tab: per-turn model, time, duration, tokens, cache, cost, window, status, and cache hit rate; a turn spanning peak and off-peak windows is marked mixed and each request is priced in its own window.
+- **Compaction accounting**: compaction summary model calls are included in the owning turn's tokens and spend.
+- **Cost precision**: each recorded model request's tokens are priced in that request's peak/off-peak window. Independent calls whose token usage DSH does not write to the Session log (such as server-side search) cannot be counted; the platform bill remains authoritative.
 - **Usage overview**: today / month / 7 days / 30 days / all time / custom dates, plus workspace and model filters.
 - **Workspace accounting**: tokens, DeepSeek spend, third-party spend, and turns for every workspace.
 - **Token composition**: input, cache read, cache write, and output.
 - **Model table**: per-model tokens, cost, average cache hit rate, and turns.
 - **Local / third-party separation**: local providers are free and excluded from paid totals; third-party APIs are counted separately with their own currencies.
-- **Price table**: DeepSeek official CNY prices per million tokens plus third-party reference prices. History keeps the quote that was active at the time.
+- **Price table**: DeepSeek official CNY prices per million tokens plus third-party reference prices; third-party quotes are locked per turn.
 - **CSV and Excel export**: localized CSV headers; Excel export includes preset widths, a frozen header, row height, left alignment, model versions, and compact Chinese number units for token metrics.
 - **Host archive**: usage is persisted under `~/.dsh/storages/dsh-usage-balance/archive.json`; deleted Sessions that were already collected remain in history.
+- **Recount usage**: the plugin detail page button re-reads tokens, compaction summaries, and peak/off-peak windows from all local Sessions (including subagents and persisted Sessions), replaces their stored turns, and recomputes spend at current prices; deleted Sessions keep archived history.
 
 ### Install
 
 ```powershell
-dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.8
+dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.9
 ```
 
 ### Privacy

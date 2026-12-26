@@ -13,10 +13,8 @@ import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { usageTrackProjection } from './usage-projection.js'
 
-// Keep the complete durable turn history. The previous 500-turn cut made
-// "all time" silently lose old turns; 100k is only a pathological safety cap.
-const MAX_TURNS = 100_000
 const PRICING_PATH = new URL('./pricing.json', import.meta.url)
 const PRICING_ROUTE = '/dsh-usage-balance-card/pricing.json'
 const REPORT_ROUTE = '/dsh-usage-balance-card/report-window'
@@ -37,14 +35,6 @@ const PRICING_SOURCES = [
 ]
 const PRICING_TTL_MS = 6 * 60 * 60 * 1000
 
-const EMPTY_BUCKETS = Object.freeze({
-  input: 0,
-  cacheRead: 0,
-  cacheWrite: 0,
-  output: 0,
-  reasoning: 0,
-})
-
 /**
  * The Host Config shown on the bundle's plugin page. Each feature can be
  * switched independently; both default to on.
@@ -63,198 +53,6 @@ export const Config = z.object({
     en: 'Show the Usage overview tab with today, this month, and all-time totals and trends',
   }),
 })
-
-/** @param {unknown} value @returns {number} */
-function count(value) {
-  const n = Number(value)
-  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0
-}
-
-/** @param {unknown} usage */
-function bucketsOf(usage) {
-  const value = usage !== null && typeof usage === 'object' ? usage : {}
-  return {
-    input: count(value.inputTokens),
-    cacheRead: count(value.cacheReadTokens),
-    cacheWrite: count(value.cacheWriteTokens),
-    output: count(value.outputTokens),
-    reasoning: count(value.reasoningTokens),
-  }
-}
-
-/** The last usage chunk embedded in an attempt/settled stream. */
-function usageFromStream(stream) {
-  if (!Array.isArray(stream)) return undefined
-  for (let index = stream.length - 1; index >= 0; index -= 1) {
-    const chunk = stream[index]
-    if (chunk !== null && typeof chunk === 'object' && chunk.type === 'usage' && chunk.usage !== undefined) {
-      return chunk.usage
-    }
-  }
-  return undefined
-}
-
-/** @param {any} left @param {any} right */
-function sameBuckets(left, right) {
-  return left.input === right.input
-    && left.cacheRead === right.cacheRead
-    && left.cacheWrite === right.cacheWrite
-    && left.output === right.output
-    && left.reasoning === right.reasoning
-}
-
-/** @param {number} turnNumber */
-function emptyTurn(turnNumber) {
-  return {
-    turn: turnNumber,
-    startedAt: null,
-    endedAt: null,
-    status: 'running',
-    model: '',
-    provider: '',
-    ...EMPTY_BUCKETS,
-  }
-}
-
-/**
- * Replace one turn's record, creating it when the log window starts mid-turn.
- * @param {{turns: readonly any[], last: any}} state
- * @param {number} turnNumber
- * @param {(turn: any) => any} update
- */
-function withTurn(state, turnNumber, update) {
-  const turns = state.turns.map(turn => ({ ...turn }))
-  let index = turns.findIndex(turn => turn.turn === turnNumber)
-  if (index === -1) {
-    turns.push(emptyTurn(turnNumber))
-    index = turns.length - 1
-  }
-  turns[index] = update(turns[index])
-  return {
-    ...state,
-    turns: turns.length > MAX_TURNS ? turns.slice(-MAX_TURNS) : turns,
-  }
-}
-
-/** Per-turn fold over the complete durable log. */
-const usageTrackProjection = {
-  key: 'usageTrack',
-  stateVersion: 1,
-  stateSchema: {
-    /** The state is plugin-owned JSON; a malformed cached row starts empty. */
-    parse(value) {
-      return value !== null
-        && typeof value === 'object'
-        && Array.isArray(value.turns)
-        && (value.last === null || typeof value.last === 'object')
-        ? value
-        : { turns: [], last: null }
-    },
-  },
-  init: () => ({ turns: [], last: null }),
-  /**
-   * @param {{turns: readonly any[], last: any}} state
-   * @param {any} event
-   */
-  apply: (state, event) => {
-    switch (event.type) {
-      case 'turn/start': {
-        const turnNumber = Number(event.data.turn)
-        if (!Number.isSafeInteger(turnNumber) || turnNumber < 0) return state
-        const existing = state.turns.find(turn => turn.turn === turnNumber)
-        if (existing !== undefined && existing.startedAt !== null) return state
-        return withTurn(state, turnNumber, turn => ({
-          ...turn,
-          startedAt: turn.startedAt === null ? event.time : turn.startedAt,
-          status: 'running',
-        }))
-      }
-      case 'llm/retry-started': {
-        const last = state.last
-        if (last === null || last.turn !== event.data.turn || last.step !== event.data.step) return state
-        return { ...state, last: null }
-      }
-      case 'assistant/message':
-      case 'assistant/attempt': {
-        const turnNumber = Number(event.data.turn)
-        if (!Number.isSafeInteger(turnNumber) || turnNumber < 0) return state
-        const sample = event.type === 'assistant/message'
-          ? (event.data.usage ?? usageFromStream(event.data.stream))
-          : usageFromStream(event.data.stream)
-        const source = event.type === 'assistant/message' && event.data.message !== undefined
-          ? event.data.message.source
-          : undefined
-        if (sample === undefined && source === undefined) return state
-        const next = sample === undefined ? undefined : bucketsOf(sample)
-        const last = state.last
-        const previous = next !== undefined
-          && last !== null
-          && last.turn === turnNumber
-          && last.step === event.data.step
-          ? last
-          : null
-        if (next !== undefined && previous !== null && sameBuckets(previous, next)) return state
-        const updated = withTurn(state, turnNumber, turn => {
-          const record = { ...turn }
-          if (source !== undefined) {
-            if (typeof source.provider === 'string' && source.provider !== '') record.provider = source.provider
-            if (typeof source.model === 'string' && source.model !== '') record.model = source.model
-          }
-          if (next === undefined) return record
-          if (previous !== null) {
-            record.input -= previous.input
-            record.cacheRead -= previous.cacheRead
-            record.cacheWrite -= previous.cacheWrite
-            record.output -= previous.output
-            record.reasoning -= previous.reasoning
-          }
-          record.input += next.input
-          record.cacheRead += next.cacheRead
-          record.cacheWrite += next.cacheWrite
-          record.output += next.output
-          record.reasoning += next.reasoning
-          return record
-        })
-        return {
-          ...updated,
-          last: next === undefined ? state.last : {
-            turn: turnNumber,
-            step: event.data.step,
-            ...next,
-          },
-        }
-      }
-      case 'turn/end': {
-        const turnNumber = Number(event.data.turn)
-        if (!Number.isSafeInteger(turnNumber) || turnNumber < 0) return state
-        const reason = event.data.reason
-        const kind = reason !== null && typeof reason === 'object' && typeof reason.kind === 'string'
-          ? reason.kind
-          : 'completed'
-        const updated = withTurn(state, turnNumber, turn => ({
-          ...turn,
-          endedAt: event.time,
-          status: kind,
-        }))
-        return {
-          ...updated,
-          last: state.last !== null && state.last.turn === turnNumber ? null : state.last,
-        }
-      }
-      default:
-        return state
-    }
-  },
-  wire: {
-    viewSchema: {
-      parse(value) {
-        return Array.isArray(value) ? value : []
-      },
-    },
-    view: state => state.turns,
-    summary: true,
-  },
-}
 
 /** @param {unknown} value */
 function validPricing(value) {  if (value === null || typeof value !== 'object' || !Array.isArray(value.models)) return false
@@ -460,22 +258,34 @@ function writeHostArchive(sessions) {
   return archiveWriteChain
 }
 
+let archiveMergeChain = Promise.resolve()
+
 async function mergeHostArchive(incoming) {
-  const current = await readHostArchive()
-  const next = { ...current }
-  if (incoming === null || typeof incoming !== 'object') return current
-  for (const [id, record] of Object.entries(incoming)) {
-    if (typeof id !== 'string' || id === '' || id.length > 300 || !validArchiveSession(record)) continue
-    const turns = mergeArchiveTurns(next[id]?.turns, record.turns)
-    if (turns.length === 0) continue
-    next[id] = { turns, updatedAt: Number(record.updatedAt ?? Date.now()) }
-  }
-  await writeHostArchive(next)
-  return archiveCache ?? current
+  if (incoming === null || typeof incoming !== 'object') return readHostArchive()
+  // Read-modify-write entries can arrive from the archive route and from the
+  // live Session sync at the same time; serialize merges so neither overwrites
+  // the other's turns.
+  const task = archiveMergeChain.then(async () => {
+    const current = await readHostArchive()
+    const next = { ...current }
+    let changed = false
+    for (const [id, record] of Object.entries(incoming)) {
+      if (typeof id !== 'string' || id === '' || id.length > 300 || !validArchiveSession(record)) continue
+      const turns = mergeArchiveTurns(next[id]?.turns, record.turns)
+      if (turns.length === 0) continue
+      next[id] = { turns, updatedAt: Number(record.updatedAt ?? Date.now()) }
+      changed = true
+    }
+    if (!changed) return current
+    await writeHostArchive(next)
+    return archiveCache ?? next
+  })
+  archiveMergeChain = task.catch(() => {})
+  return task
 }
 
 /** The projection registry and the same-origin pricing route. */
-export const inject = ['sessionProjections', 'webServer', 'connection']
+export const inject = ['sessionProjections', 'webServer', 'connection', 'sessions', 'sessionQuery']
 
 /**
  * @param {import('@deepseek-ai/cordis').Context} ctx
@@ -484,6 +294,80 @@ export async function apply(ctx) {
   await ctx.sessionProjections.register(usageTrackProjection)
   const webServer = ctx.get('webServer')
   const connection = ctx.get('connection')
+  const sessionStore = ctx.sessions
+  const sessionQuery = ctx.sessionQuery
+
+  /**
+   * Fold the current usageTrack projection of every live Session into the
+   * durable archive before it is read. This is the freshness bridge for the
+   * client's periodic archive refresh: a long-running Session's turns keep
+   * changing without the browser having to replay the whole Session list.
+   */
+  const syncLiveSessions = async () => {
+    if (sessionStore === undefined) return
+    const current = await readHostArchive()
+    const records = {}
+    let changed = false
+    for (const session of sessionStore.list()) {
+      try {
+        const snapshot = ctx.sessionProjections.snapshot(session, ['usageTrack'])
+        const turns = snapshot.values.usageTrack
+        if (!Array.isArray(turns) || turns.length === 0) continue
+        const id = String(session.id)
+        if (current[id] !== undefined && JSON.stringify(current[id].turns) === JSON.stringify(turns)) continue
+        records[id] = { turns, updatedAt: Date.now() }
+        changed = true
+      } catch (_error) {
+        // A Session can retire while the archive is being read.
+      }
+    }
+    if (changed) await mergeHostArchive(records)
+  }
+
+  let fullRecountInFlight = null
+  /**
+   * Rebuild the archive turns for every Session in the complete logical corpus
+   * (top-level, subagents, and persisted Sessions), not only the sidebar list.
+   * This is the host half of the plugin's recount button.
+   */
+  const syncAllSessions = async () => {
+    if (fullRecountInFlight !== null) return fullRecountInFlight
+    fullRecountInFlight = (async () => {
+      const records = {}
+      let sessionCount = 0
+      let turnCount = 0
+      let tokenCount = 0
+      const list = await sessionQuery.listSessions()
+      for (const record of list) {
+        const id = String(record.header?.id ?? '')
+        if (id === '') continue
+        try {
+          const turns = await sessionQuery.inspectSession(record.header.id, session => {
+            const snapshot = ctx.sessionProjections.snapshot(session, ['usageTrack'])
+            return snapshot.values.usageTrack
+          })
+          if (!Array.isArray(turns) || turns.length === 0) continue
+          sessionCount += 1
+          turnCount += turns.length
+          for (const turn of turns) {
+            tokenCount += Number(turn.input || 0) + Number(turn.cacheRead || 0)
+              + Number(turn.cacheWrite || 0) + Number(turn.output || 0)
+          }
+          records[id] = { turns, updatedAt: Date.now() }
+        } catch (_error) {
+          // A persisted Session can be unavailable while the corpus moves.
+        }
+      }
+      if (sessionCount > 0) await mergeHostArchive(records)
+      return { sessions: sessionCount, turns: turnCount, tokens: tokenCount }
+    })()
+    try {
+      return await fullRecountInFlight
+    } finally {
+      fullRecountInFlight = null
+    }
+  }
+
   if (webServer !== undefined) {
     ctx.effect(() => webServer.register({
       kind: 'exact',
@@ -571,8 +455,16 @@ export async function apply(ctx) {
         }
         try {
           if (req.method === 'GET' || req.method === 'HEAD') {
-            const sessions = await readHostArchive()
-            reply(200, { ok: true, sessions })
+            const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+            if (url.searchParams.get('recount') === '1') {
+              const recount = await syncAllSessions()
+              const archiveSessions = await readHostArchive()
+              reply(200, { ok: true, sessions: archiveSessions, recount })
+              return
+            }
+            await syncLiveSessions()
+            const archiveSessions = await readHostArchive()
+            reply(200, { ok: true, sessions: archiveSessions })
             return
           }
           if (req.method !== 'POST') {

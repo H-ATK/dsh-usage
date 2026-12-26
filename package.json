@@ -1,6 +1,6 @@
 {
   "name": "dsh-usage-balance-card",
-  "version": "1.15.8",
+  "version": "1.15.9",
   "type": "module",
   "description": "DeepSeek Harness usage statistics: workspace, model, and channel token/cost accounting, per-turn ledger, price catalog, and CSV/Excel export.",
   "license": "MIT",
@@ -36,6 +36,7 @@
   },
   "files": [
     "index.js",
+    "usage-projection.js",
     "client.js",
     "cordis.patch.yml",
     "pricing.json",

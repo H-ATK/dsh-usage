@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.15.9
+
+- Fix DeepSeek Pro cache-miss input pricing to the official 4.5 CNY/M off-peak and 9 CNY/M peak rates.
+- Include `compaction/summary` model usage in the owning turn's tokens and spend; compaction is a billed LLM call that was previously omitted.
+- Price each model call by its own peak/off-peak window instead of the whole turn's start time; a turn spanning both windows is shown as mixed.
+- Balance card now shows the consumed amount for running and interrupted turns (with a status dot) instead of only their status.
+- Add a Recount usage button to the plugin detail page: re-read every Session in the complete local corpus (including subagents and persisted Sessions), replace its stored turns, clear cached third-party quotes, and recompute spend at current prices while keeping deleted-Session history.
+- Refresh the Host usage archive from live Session projections and poll it from the browser, so long-running Sessions and the Usage overview no longer freeze at the last page load.
+- Keep per-period token buckets in the Session projection and archive; older records without them fall back to the previous turn-start estimate.
+
 ## 1.15.8
 
 - Protect plugin HTTP routes with `ctx.connection.requestRejection` (Host/Origin and browser authentication).
