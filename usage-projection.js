@@ -23,7 +23,7 @@ const EMPTY_BUCKETS = Object.freeze({
   reasoning: 0,
 })
 
-// 2026 State Council holiday schedule. Holiday dates are off-peak all day;
+// 2026–2027 State Council holiday schedules. Holiday dates are off-peak all day;
 // make-up weekend workdays use the normal weekday peak hours.
 const CN_HOLIDAYS_2026 = new Set([
   '2026-01-01', '2026-01-02', '2026-01-03',
@@ -36,6 +36,21 @@ const CN_HOLIDAYS_2026 = new Set([
 ])
 const CN_MAKEUP_WORKDAYS_2026 = new Set([
   '2026-01-04', '2026-02-14', '2026-02-28', '2026-05-09', '2026-09-20', '2026-10-10',
+])
+// 2027 State Council schedule (国办发明电〔2026〕10号):
+// 元旦 1/1–1/3; 春节 2/5–2/13; 清明 4/3–4/5; 劳动节 5/1–5/5; 端午 6/9;
+// 中秋 9/15; 国庆 10/1–10/7. Make-up workdays: 1/31, 2/14, 5/8, 9/26, 10/9.
+const CN_HOLIDAYS_2027 = new Set([
+  '2027-01-01', '2027-01-02', '2027-01-03',
+  '2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-02-10', '2027-02-11', '2027-02-12', '2027-02-13',
+  '2027-04-03', '2027-04-04', '2027-04-05',
+  '2027-05-01', '2027-05-02', '2027-05-03', '2027-05-04', '2027-05-05',
+  '2027-06-09',
+  '2027-09-15',
+  '2027-10-01', '2027-10-02', '2027-10-03', '2027-10-04', '2027-10-05', '2027-10-06', '2027-10-07',
+])
+const CN_MAKEUP_WORKDAYS_2027 = new Set([
+  '2027-01-31', '2027-02-14', '2027-05-08', '2027-09-26', '2027-10-09',
 ])
 
 /**
@@ -50,10 +65,10 @@ export function isPeak(ms) {
   if (!Number.isFinite(value)) return false
   const d = new Date(value + 8 * 60 * 60 * 1000)
   const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
-  if (CN_HOLIDAYS_2026.has(key)) return false
+  if (CN_HOLIDAYS_2026.has(key) || CN_HOLIDAYS_2027.has(key)) return false
   const day = d.getUTCDay()
   const weekend = day === 0 || day === 6
-  if (weekend && !CN_MAKEUP_WORKDAYS_2026.has(key)) return false
+  if (weekend && !CN_MAKEUP_WORKDAYS_2026.has(key) && !CN_MAKEUP_WORKDAYS_2027.has(key)) return false
   const hour = d.getUTCHours() + d.getUTCMinutes() / 60
   return (hour >= 9 && hour < 12) || (hour >= 14 && hour < 18)
 }

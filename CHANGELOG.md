@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.10
+
+- Add the 2027 Chinese statutory-holiday and make-up-workday calendar to peak/off-peak pricing in both the browser bundle and the usage projection.
+- Fix 2027 New Year's Day being treated as a normal Friday peak window: 2027-01-01 through 2027-01-03 are off-peak all day; the next peak is 2027-01-04 09:00–12:00 Beijing time.
+- Cover the full 2027 State Council schedule: 元旦 1/1–1/3, 春节 2/5–2/13, 清明 4/3–4/5, 劳动节 5/1–5/5, 端午 6/9, 中秋 9/15, 国庆 10/1–10/7; make-up workdays 1/31, 2/14, 5/8, 9/26, 10/9.
+
 ## 1.15.9
 
 - Fix DeepSeek Pro cache-miss input pricing to the official 4.5 CNY/M off-peak and 9 CNY/M peak rates.

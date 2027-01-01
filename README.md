@@ -17,7 +17,7 @@
 从 GitHub 安装当前版本：
 
 ```powershell
-dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.9
+dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.10
 ```
 
 安装后重启 DSH，打开 **插件 → 已安装 → 使用量统计**。
@@ -26,8 +26,9 @@ dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.9
 
 > npm 包名为 `dsh-usage-balance-card`，以 npm 上可安装的最新版本为准。
 
-## 最新版本 1.15.9 / What's new
+## 最新版本 1.15.10 / What's new
 
+- **2027 节假日日历**：补齐 2027 年中国法定节假日与调休工作日；2027-01-01 至 01-03 全天空闲（元旦），下一次高峰为 2027-01-04 09:00–12:00；2026 规则保留。
 - **计费修正**：修正 DeepSeek Pro 缓存未命中输入价（空闲 4.5 / 高峰 9 CNY / 百万 Token）；压缩摘要（compaction）的模型用量计入所属轮次；峰谷价按每次模型调用所在时段计算，跨时段轮次显示为“混合”。
 - **重新统计**：插件详情页新增“重新统计”按钮，从本地会话日志重新读取 Token、压缩摘要和峰谷时段并重算费用。
 - **余额卡片**：进行中、被中断或出错的轮次也显示已消耗金额和状态点，不再只显示状态。
@@ -146,7 +147,7 @@ dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.9
 ### Install
 
 ```powershell
-dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.9
+dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.10
 ```
 
 ### Privacy

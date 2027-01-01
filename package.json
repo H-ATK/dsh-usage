@@ -1,6 +1,6 @@
 {
   "name": "dsh-usage-balance-card",
-  "version": "1.15.9",
+  "version": "1.15.10",
   "type": "module",
   "description": "DeepSeek Harness usage statistics: workspace, model, and channel token/cost accounting, per-turn ledger, price catalog, and CSV/Excel export.",
   "license": "MIT",
