@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.11
+
+- Update Host HTTP routes for DSH 0.4.0-rc.2: declare `auth: 'required'` on the `webServer` pricing, report, and archive routes and remove the removed `ctx.connection.requestRejection` calls.
+- Raise the declared DSH requirement to `^0.4.0-rc.2`. The 1.15.10 release remains the last version for older DSH hosts that use `connection.requestRejection`.
+
 ## 1.15.10
 
 - Add the 2027 Chinese statutory-holiday and make-up-workday calendar to peak/off-peak pricing in both the browser bundle and the usage projection.

@@ -17,7 +17,7 @@
 从 GitHub 安装当前版本：
 
 ```powershell
-dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.10
+dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.11
 ```
 
 安装后重启 DSH，打开 **插件 → 已安装 → 使用量统计**。
@@ -26,8 +26,9 @@ dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.10
 
 > npm 包名为 `dsh-usage-balance-card`，以 npm 上可安装的最新版本为准。
 
-## 最新版本 1.15.10 / What's new
+## 最新版本 1.15.11 / What's new
 
+- **DSH 0.4 兼容**：Host 路由按新版 `webServer` 的 `auth: 'required'` 声明鉴权，移除了已删除的 `ctx.connection.requestRejection` 调用，避免 archive 等路由触发 `TypeError` 崩溃；需要 DSH `^0.4.0-rc.2`。
 - **2027 节假日日历**：补齐 2027 年中国法定节假日与调休工作日；2027-01-01 至 01-03 全天空闲（元旦），下一次高峰为 2027-01-04 09:00–12:00；2026 规则保留。
 - **计费修正**：修正 DeepSeek Pro 缓存未命中输入价（空闲 4.5 / 高峰 9 CNY / 百万 Token）；压缩摘要（compaction）的模型用量计入所属轮次；峰谷价按每次模型调用所在时段计算，跨时段轮次显示为“混合”。
 - **重新统计**：插件详情页新增“重新统计”按钮，从本地会话日志重新读取 Token、压缩摘要和峰谷时段并重算费用。
@@ -113,7 +114,7 @@ dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.10
 
 ### 兼容性
 
-- 需要 DSH Host `0.2.2-rc.3` 或更高版本。
+- 需要 DSH Host `^0.4.0-rc.2`（当前测试版本 `0.4.0-rc.2`）。
 - 余额需要登录 DeepSeek 账户；未登录或接口不可用时显示 `--`。
 - 窗口过窄时余额卡片自动隐藏，避免压缩输入框。
 - 费用按整数 Token 计算，界面里的“万 / 亿”只是显示缩写；每笔模型请求按请求开始时间所在峰谷时段计价，压缩摘要已计入。DSH 未把 Token 用量写入会话日志的独立调用（例如服务端搜索）无法计入，最终以平台账单为准。
@@ -147,7 +148,7 @@ dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.10
 ### Install
 
 ```powershell
-dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.10
+dsh plugin --profile desktop add github:H-ATK/dsh-usage#v1.15.11
 ```
 
 ### Privacy

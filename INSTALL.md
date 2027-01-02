@@ -44,7 +44,7 @@ dsh plugin --profile desktop add dsh-usage-balance-card
 
 ### 兼容性
 
-- 开发和测试环境：DSH `0.2.2-rc.3` / DSH NEXT `2.0.23-next`。
+- 开发和测试环境：DSH `0.4.0-rc.2` / DSH NEXT `2.0.32-next`。
 - 使用 DSH 的 Session projection、Conversation View、`conversation.input.dock` / `conversation.composer.dock` 和账户余额 RPC。
 - 卡片尺寸跟随输入框，依赖 DSH 当前输入框的 `data-composer-seat`、`data-composer-card`、`data-composer-dock` 标记。DSH 大版本升级后如果输入框 DOM 变化，卡片可能需要适配。
 - 建议在相近的 DSH 版本上使用。
@@ -94,7 +94,7 @@ dsh plugin --profile desktop add dsh-usage-balance-card
 
 ### Compatibility
 
-- Built and tested against DSH `0.2.2-rc.3` / DSH NEXT `2.0.23-next`.
+- Built and tested against DSH `0.4.0-rc.2` / DSH NEXT `2.0.32-next`.
 - Uses DSH Session projections, Conversation View, `conversation.input.dock` / `conversation.composer.dock`, and the account balance RPC.
 - The card size follows the composer and relies on the current `data-composer-seat`, `data-composer-card`, and `data-composer-dock` markers. A future DSH major UI change may require adapting those markers.
 - Use it on a similar DSH version.
